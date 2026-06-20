@@ -57,12 +57,13 @@ use strict;
 use warnings;
 
 use HTTP::Tiny;
-use JSON::PP "decode_json";
+use JSON "decode_json";
 use DateTime::Format::ISO8601;
 use Text::Unidecode;
 use Getopt::Long;
     
 use Data::Dumper;		# Debugging
+use Time::HiRes "time";
 
 
 # MLB Stats API URL
@@ -210,7 +211,7 @@ sub get_standings_data {
 	unless $response->{success};
 
     my $data = decode_json($response->{content});
-
+    
     return $data;
 }
 
@@ -275,3 +276,4 @@ sub main {
 
 # Program Driver
 main();
+
