@@ -93,10 +93,14 @@ sub get_games_list {
     die "Failed to retrieve MLB Game List.\n" . "$response->{content}\n"
 	unless $response->{success};
 
-    # Convert Content to JSON & Strip Out Array of Today's Games - {dates}[0]
-    return @{ decode_json($response->{content})->{dates}[0]{games} };
-}
+    my $content = decode_json($response->{content});
 
+    die "There are no games today.\n"
+	unless $content->{totalGames} > 0;
+    
+    # Convert Content to JSON & Strip Out Array of Today's Games - {dates}[0]
+    return @{ $content->{dates}[0]{games} };
+}
 
 # Return (Team Name, Wins, Losses, Score)
 sub get_team_info {
