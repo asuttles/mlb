@@ -67,10 +67,11 @@ use Time::HiRes "time";
 
 
 # MLB Stats API URL
-our $base_url = 'https://statsapi.mlb.com/api/v1/';
+our $base_url      = 'https://statsapi.mlb.com/api/v1/';
 our $matchups_url  = $base_url . 'schedule?sportId=1&hydrate=probablePitcher';
 our $standings_url = $base_url . 'standings?leagueId=103,104&season=2026&standingsTypes=regularSeason';
-    
+our $wildcard_url  = $base_url . 'standings?leagueId=103,104&season=2026&standingsTypes=wildCard';
+
 # Create a global HTTP client
 our $HTTP = HTTP::Tiny->new();
 
@@ -256,15 +257,74 @@ sub print_standings {
     }
 }
 
+
+# Get Wildcard Data from MLB API
+sub get_wildcard_data() {
+
+    # Fetch Data
+    my $response = $HTTP->get($wildcard_url);
+
+    die "Failed to retrieve MLB wildcard.\n" . "$response->{content}\n"
+	unless $response->{success};
+
+    return decode_json($response->{content});
+}
+
+
+# Print League Headers for Wildcard Standings
+sub print_wildcard_league_header {
+
+    my ($league) = @_;
+
+    print "\n       $league League\n";
+    print "-----------------------------\n\n";
+    print "Team        Win Loss   GB\n";
+}
+
+
+# Print MLB Wildcards
+sub print_wildcard {
+
+    my $data = get_wildcard_data();
+
+    # Print American/National League Records
+    for my $record (@{ $data->{records} }) {
+
+	if ($record->{league}{id} == 103) {
+	    print_wildcard_league_header("American");
+	}
+	elsif ($record->{league}{id} == 104) {
+	    print_wildcard_league_header("National");	    
+	}
+	else {
+	    die "Unknown League ID detected.\n";
+	}
+	    
+	# Iter through Teams in Selected League
+	for my $team (@{ $record->{teamRecords} }) {
+
+	    printf "%-12s %-3d %-3d %5s\n",
+		$team->{team}{name},
+		$team->{leagueRecord}{wins},
+		$team->{leagueRecord}{losses},
+		$team->{wildCardGamesBack};
+	}
+    }
+
+    print "\n\n";
+}
+
 # Main Program - Handle CLI Switches
 sub main {
 
     my $matchups;
     my $standings;
+    my $wildcard;
 
     GetOptions(
-	'matchups|m' => \$matchups,
+	'matchups|m'  => \$matchups,
 	'standings|s' => \$standings,
+	'wildcard|w'  => \$wildcard,
 	);
 
     if ($matchups) {
@@ -272,6 +332,9 @@ sub main {
     }
     elsif ($standings) {
 	print_standings();
+    }
+    elsif ($wildcard) {
+	print_wildcard();
     }
     else {
 	die "Usage: $0 --matchups | --standings\n";
